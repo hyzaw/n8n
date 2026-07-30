@@ -164,6 +164,28 @@ describe('useMcpServerConnect', () => {
 			expect(uiStore.modalsById[CREDENTIAL_EDIT_MODAL_KEY].open).toBe(false);
 		});
 
+		// The OAuth popup leaves the app clickable, so a second click must not run
+		// a second authorization
+		it('shares one attempt across concurrent quick-connect callers', async () => {
+			mockCanQuickConnect.mockReturnValue(true);
+			let authorize!: (credential: { id: string }) => void;
+			mockCreateAndAuthorize.mockReturnValue(
+				new Promise<{ id: string }>((resolve) => {
+					authorize = resolve;
+				}),
+			);
+			const { connectServer } = useMcpServerConnect();
+
+			const first = connectServer(linear);
+			const second = connectServer(linear);
+			authorize({ id: 'cred-new' });
+
+			await expect(first).resolves.toBe('conn-new');
+			await expect(second).resolves.toBe('conn-new');
+			expect(mockCreateAndAuthorize).toHaveBeenCalledTimes(1);
+			expect(mcpStore.connect).toHaveBeenCalledTimes(1);
+		});
+
 		it('stops when the user aborts the OAuth flow', async () => {
 			mockCanQuickConnect.mockReturnValue(true);
 			mockCreateAndAuthorize.mockResolvedValue(null);
