@@ -6,6 +6,13 @@ import type { ChatMessageStatus, ToolCallState } from './constants';
 
 export type { ChatMessageStatus, ToolCallState };
 
+export interface ThinkingSegment {
+	id: string;
+	content: string;
+	startTime?: number;
+	endTime?: number;
+}
+
 export interface ToolCall {
 	tool: string;
 	toolCallId: string;
@@ -32,6 +39,14 @@ export interface ToolCall {
 	 * input).
 	 */
 	suspendPayload?: unknown;
+	/** Live progress of a delegated child, streamed while the delegation runs
+	 *  and restored from history when a `childTrace` was persisted on the
+	 *  parent's execution timeline. */
+	childProgress?: {
+		text: string;
+		reasoningSegments: ThinkingSegment[];
+		steps: Array<{ toolCallId: string; toolName: string; running: boolean }>;
+	};
 }
 
 interface InteractivePayloadBase {
@@ -82,13 +97,6 @@ export type AgentsChatInteraction = InteractivePayload;
 export type ChatMessageRenderPart =
 	| { type: 'text'; text: string }
 	| { type: 'interactive'; toolCallId: string };
-
-export interface ThinkingSegment {
-	id: string;
-	content: string;
-	startTime?: number;
-	endTime?: number;
-}
 
 export interface AgentsChatMessage {
 	id: string;
